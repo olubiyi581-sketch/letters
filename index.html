@@ -36,6 +36,7 @@ button:disabled{opacity:.65}
 #env.open .flap{transform:rotateX(180deg);z-index:0}
 #env.open .seal{opacity:0}
 #env.open .sheet{transform:translateY(-62%)}
+#env.quiet,#paper{outline:none}
 #env:disabled{opacity:1;cursor:default}
 form{display:grid;gap:12px;width:min(100%,380px);margin:22px auto 0;text-align:left}
 label{font-weight:500}
@@ -73,9 +74,8 @@ article p{margin:0 0 1.1em;font-size:19px;overflow-wrap:break-word}
 article #sign{font:600 42px/1.1 Caveat,"Segoe Script","Bradley Hand",cursive;color:var(--deep)}
 #acts{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #pic{margin-top:26px;scroll-margin-top:16px}#pic p{font-weight:500;margin-bottom:12px}#shot{display:block;width:100%;border-radius:6px;-webkit-touch-callout:default;user-select:auto}
-[data-look=antique] article{background:radial-gradient(ellipse at 50% 45%,#0000 55%,#a8773a55 100%),radial-gradient(circle at 82% 22%,#b98d4a30 0 9%,#0000 22%),radial-gradient(circle at 18% 68%,#b98d4a2b 0 7%,#0000 20%),var(--paper);border-radius:2px;padding:clamp(30px,8vw,56px)}
-[data-look=antique] article::before{content:"";position:absolute!important;inset:10px;border:3px double #7a5228;pointer-events:none}
-[data-look=antique] article svg{left:12px;width:150px}[data-look=antique] article svg.t{top:12px}[data-look=antique] article svg.b{bottom:12px}
+[data-look=antique] article{border-radius:0;box-shadow:none;padding:clamp(40px,10vw,64px) clamp(36px,9vw,62px)}
+[data-look=antique] article svg{left:20px;width:150px;opacity:.85}[data-look=antique] article svg.t{top:20px}[data-look=antique] article svg.b{bottom:22px}
 [data-look=antique] article p{font:400 16.5px/1.85 "Petit Formal Script","Snell Roundhand",cursive}
 [data-look=antique] #date{font-size:14px;padding-left:120px;line-height:1.5}
 [data-look=antique] #body p:first-child{font:400 40px/1.15 "Pinyon Script","Snell Roundhand",cursive;margin-top:22px}
@@ -148,6 +148,41 @@ function spray(k,a,b,c,l){
     +leafy(74,33,20,.75,l)+leafy(104,29,150,.7,l)+leafy(60,53,170,.75,l)+leafy(20,74,100,.75,l)+leafy(23,92,-50,.6,l)+leafy(118,27,60,.6,l)
     +at(150,24,.8,75)+at(94,74,.85,125)+at(25,120,.75,175)+at(42,36,1.35,135);
 }
+const svgSrc=(svg,w,h,v)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${v}">${svg}</svg>`);
+// Noise turned into brown marks: f is the grain size, k the strength, o how much of the sheet stays clean.
+const noise=(id,f,n,k,o,w,h)=>`<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="${n}" seed="8" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .36 0 0 0 0 .2 0 0 0 0 .06 ${k} 0 0 0 ${-o}"/></filter><rect width="${w}" height="${h}" filter="url(#${id})"/>`;
+// An old sheet, w by h: softly torn and browned edge, faint mottling, a few age spots and two folds.
+function aged(w,h){
+  let q=7;const rnd=()=>(q=q*16807%2147483647)/2147483647;
+  const all=`x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"`;
+  const wob=(id,f,z)=>`<filter id="${id}" ${all}><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="4" seed="5"/><feDisplacementMap in="SourceGraphic" scale="${z}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  const sheet=`<rect x="9" y="8" width="${w-18}" height="${h-20}" filter="url(#torn)"`;
+  const spots=Array.from({length:Math.round(h/60)},()=>`<circle cx="${(rnd()*w).toFixed(1)}" cy="${(rnd()*h).toFixed(1)}" r="${(.6+rnd()**3*2).toFixed(1)}" fill="#7a4517" fill-opacity="${(.1+rnd()*.18).toFixed(2)}"/>`).join('');
+  const fold=y=>`<g transform="translate(0 ${y})" opacity=".45"><rect y="-9" width="${w}" height="9" fill="url(#dip)"/><rect width="${w}" height="1" fill="#5d3716" fill-opacity=".4"/><rect y="1" width="${w}" height="4" fill="#fffaf0" fill-opacity=".6"/></g>`;
+  return `<defs>${wob('torn','.04',9)}
+<filter id="soft" ${all}><feGaussianBlur stdDeviation="3"/></filter><filter id="burn" ${all}><feGaussianBlur stdDeviation="13"/></filter><filter id="char" ${all}><feGaussianBlur stdDeviation="2.2"/></filter>
+<linearGradient id="dip" x2="0" y2="1"><stop stop-color="#6b431c" stop-opacity="0"/><stop offset="1" stop-color="#6b431c" stop-opacity=".26"/></linearGradient>
+<mask id="paper" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">${sheet} fill="#fff"/></mask>
+<mask id="rim" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/><g filter="url(#burn)">${sheet} fill="#000"/></g></mask>
+<mask id="lip" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/><g filter="url(#char)">${sheet} fill="#000"/></g></mask></defs>
+<g filter="url(#soft)" transform="translate(0 4)" opacity=".35">${sheet} fill="#2a1608"/></g>
+<g mask="url(#paper)"><rect width="${w}" height="${h}" fill="#f3e4c3"/>
+${noise('blot','.007',3,.55,.22,w,h)}${noise('tooth','.6',2,.22,.08,w,h)}
+${spots}${fold(h/3)}${fold(h*2/3)}
+<rect width="${w}" height="${h}" fill="#8a5a26" fill-opacity=".6" mask="url(#rim)"/><rect width="${w}" height="${h}" fill="#5e3814" fill-opacity=".6" mask="url(#lip)"/></g>`;
+}
+// Draw the sheet once as a flat picture, because redrawing its filters while scrolling is slow on phones.
+let sheetUrl='';
+new ResizeObserver(async()=>{
+  const p=$('paper'),w=p.offsetWidth,h=p.offsetHeight,z=Math.min(devicePixelRatio,2);
+  if(!w)return;
+  if(look!=='antique'){p.style.background='';return}
+  const cv=document.createElement('canvas');cv.width=w*z;cv.height=h*z;
+  cv.getContext('2d').drawImage(await svgImg(aged(w,h),w*z,h*z,`0 0 ${w} ${h}`),0,0,w*z,h*z);
+  const b=await new Promise(ok=>cv.toBlob(ok));
+  if(look!=='antique'||p.offsetWidth!==w||p.offsetHeight!==h)return;
+  const was=sheetUrl;sheetUrl=URL.createObjectURL(b);p.style.background=`url("${sheetUrl}") 0 0/100% 100% no-repeat`;if(was)URL.revokeObjectURL(was);
+}).observe($('paper'));
 let look='';
 function dress(k){
   look=S[k]?k:'blossom';const [v,...f]=S[look];const old=look==='antique',root=document.documentElement;
@@ -189,7 +224,7 @@ function setMode(m){
 function ready(l){
   letter=l;dress(l.s);$('msg').textContent='';$('form').hidden=true;
   $('head').textContent='This one is yours, '+l.n;$('sub').textContent='Tap the envelope to open it.';
-  $('env').disabled=false;$('env').setAttribute('aria-label','Open your letter');$('env').focus({preventScroll:true});scrollTo(0,0);
+  $('env').disabled=false;$('env').setAttribute('aria-label','Open your letter');$('env').classList.add('quiet');$('env').focus({preventScroll:true});scrollTo(0,0);
 }
 $('swap').addEventListener('click',()=>{
   $('msg').textContent='';
@@ -228,8 +263,7 @@ function reset(){
   $('form').hidden=false;$('name').value='';$('who').value='';$('msg').textContent='';setMode('name');
   $('head').textContent="There's a letter here for you";$('sub').textContent='From Oyindamola, for the new year. Type your name to open it.';scrollTo(0,0);
 }
-const svgImg=(svg,w,h)=>new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;
-  m.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 200 150">${svg}</svg>`)});
+const svgImg=(svg,w,h,v='0 0 200 150')=>new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=svgSrc(svg,w,h,v)});
 async function picture(){
   const css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue('--'+n).trim();
   const old=look==='antique',F=old?'"Petit Formal Script", "Snell Roundhand", cursive':'Newsreader, Georgia, serif',D1=old?'"Pinyon Script", "Snell Roundhand", cursive':F,B=old?35:40;
@@ -241,14 +275,12 @@ async function picture(){
   const blocks=ps.map(wrap),textH=blocks.reduce((a,b)=>a+b.length*LH+30,0);
   const top=M+(old?430:400),H=top+90+textH+330+M;
   cv.width=W;cv.height=H;x=cv.getContext('2d');
-  x.fillStyle=v('bg');x.fillRect(0,0,W,H);x.fillStyle=v('paper');x.fillRect(M,M,W-2*M,H-2*M);
+  x.fillStyle=v('bg');x.fillRect(0,0,W,H);if(!old){x.fillStyle=v('paper');x.fillRect(M,M,W-2*M,H-2*M)}
   if(old){
-    const stain=(cx,cy,r0,r1,a,b)=>{const g=x.createRadialGradient(cx,cy,r0,cx,cy,r1);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(M,M,W-2*M,H-2*M)};
-    x.save();x.beginPath();x.rect(M,M,W-2*M,H-2*M);x.clip();
-    stain(W/2,H/2,H*.32,H*.72,'#a8773a00','#a8773a88');stain(W*.8,H*.2,40,230,'#b98d4a33','#b98d4a00');stain(W*.2,H*.68,30,200,'#b98d4a2e','#b98d4a00');
-    x.restore();x.strokeStyle='#7a5228';x.lineWidth=3;x.strokeRect(M+26,M+26,W-2*M-52,H-2*M-52);x.strokeRect(M+35,M+35,W-2*M-70,H-2*M-70);
+    const w=W-2*M,h=H-2*M;
+    x.drawImage(await svgImg(aged(w/2,h/2),w,h,`0 0 ${w/2} ${h/2}`),M,M,w,h);
   }
-  const O=old?36:0,fw=old?390:460,fh=fw*.75;
+  const O=old?40:0,fw=old?390:460,fh=fw*.75;
   const f=await svgImg(spray(...S[look].slice(1)),460,345);
   x.save();x.beginPath();x.rect(M,M,W-2*M,H-2*M);x.clip();x.drawImage(f,M+O,M+O,fw,fh);x.translate(M+O,H-M-O);x.scale(1,-1);x.drawImage(f,0,0,fw,fh);x.restore();
   x.textAlign='right';x.fillStyle=v('dark');x.font='400 '+(old?28:34)+'px '+F;x.fillText($('date').textContent,W-M-P+(old?20:0),M+(old?100:110));
@@ -284,6 +316,8 @@ async function fromLink(){
 }
 dress(pick(K));
 addEventListener('hashchange',fromLink);
+// The page focuses the envelope itself, so its outline only shows once someone uses the Tab key.
+addEventListener('keydown',e=>{if(e.key==='Tab')$('env').classList.remove('quiet')});
 if(location.hash.length>1)fromLink();
 }
 </script>
