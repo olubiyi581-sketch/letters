@@ -213,8 +213,9 @@ function wish(name){
   let h=2166136261;
   for(const ch of name.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}
   const next=n=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)%n};
-  const g=k=>D.general[k][next(D.general[k].length)];
-  return {n:name,t:['Dear '+name+',',g('o'),g('p'),g('c')].join('\n\n'),own:true,s:look};
+  const g=k=>D.general[k][next(D.general[k].length)],o=g('o'),p=g('p'),c=g('c'),P=D.general.p;
+  const p2=P[(P.indexOf(p)+1+next(P.length-1))%P.length]; // a second prayer, never the same as the first
+  return {n:name,t:['Hi '+name+',','How are you feeling today? I hope you are good.',o,p,p2,c].join('\n\n'),own:true,s:look};
 }
 function setMode(m){
   mode=m;$('codebox').hidden=m==='name';
